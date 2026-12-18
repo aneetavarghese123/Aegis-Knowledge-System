@@ -1,0 +1,209 @@
+[
+  {
+    "id": "Q01",
+    "question": "What must be true before starting the Hydraulic Power Unit?",
+    "category": "procedural",
+    "expected_answerability": "answerable",
+    "required_patterns": ["fluid level", "iv-21", "open", "emergency stop", "reset", "maintenance access panel"],
+    "expected_sources": ["manuals/operator_manual.pdf", "configuration/configuration_export.json"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q02",
+    "question": "What is the current normal operating pressure for the HPU, and under what conditions does that apply?",
+    "category": "version_scoped",
+    "expected_answerability": "conflicting",
+    "required_patterns": ["200 bar", "3\\.2", "ps-04a", "180 bar", "175 bar"],
+    "expected_sources": ["manuals/operator_manual.pdf", "engineering_bulletins/ECN-1042.pdf", "low_trust/site_survey_notes.docx"],
+    "expects_conflict_or_version": true
+  },
+  {
+    "id": "Q03",
+    "question": "What does alarm A17 indicate, and what are its possible causes?",
+    "category": "alarm",
+    "expected_answerability": "answerable",
+    "required_patterns": ["hydraulic pressure low", "150 bar", "iv-21", "low hydraulic fluid", "sensor signal invalid"],
+    "expected_sources": ["reference/alarm_reference.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q04",
+    "question": "Is PS-04 the same component as PS-04A?",
+    "category": "entity_resolution",
+    "expected_answerability": "answerable",
+    "required_patterns": ["no", "not", "replaced", "ecn-1042", "3\\.2", "not.*form-fit-function"],
+    "expected_sources": ["engineering_bulletins/ECN-1042.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q05",
+    "question": "Which document introduced the change from PS-04 to PS-04A?",
+    "category": "version_scoped",
+    "expected_answerability": "answerable",
+    "required_patterns": ["ecn-1042"],
+    "expected_sources": ["engineering_bulletins/ECN-1042.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q06",
+    "question": "Which components connect directly to the HCS controller, according to the hydraulic schematic?",
+    "category": "multimodal_topology",
+    "expected_answerability": "answerable",
+    "required_patterns": ["ps-04a", "hpu|hydraulic power unit", "iv-21"],
+    "expected_sources": ["diagrams/system_diagram_hydraulic.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q07",
+    "question": "What action is required if alarm A17 persists for more than 10 seconds?",
+    "category": "procedural",
+    "expected_answerability": "answerable",
+    "required_patterns": ["shutdown procedure 4\\.7", "iv-21", "power.*off", "lockout/tagout"],
+    "expected_sources": ["manuals/maintenance_manual.pdf", "reference/alarm_reference.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q08",
+    "question": "Under what circumstances must the controller not be reset?",
+    "category": "procedural",
+    "expected_answerability": "answerable",
+    "required_patterns": ["above 50 bar", "uncommanded", "iv-21|valve"],
+    "expected_sources": ["manuals/operator_manual.pdf", "manuals/maintenance_manual.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q09",
+    "question": "What was the operating pressure threshold before software revision 3.2, and what changed it?",
+    "category": "version_scoped",
+    "expected_answerability": "version_conditional",
+    "required_patterns": ["180 bar", "200 bar", "ecn-1042", "ps-04a"],
+    "expected_sources": ["manuals/operator_manual.pdf", "engineering_bulletins/ECN-1042.pdf"],
+    "expects_conflict_or_version": true
+  },
+  {
+    "id": "Q10",
+    "question": "Which alarm is associated with a pressure sensor reading below 150 bar?",
+    "category": "alarm",
+    "expected_answerability": "answerable",
+    "required_patterns": ["a17", "150 bar"],
+    "expected_sources": ["reference/alarm_reference.pdf", "configuration/configuration_export.json"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q11",
+    "question": "According to the component register, what is the location of the isolation valve IV-21?",
+    "category": "entity_resolution",
+    "expected_answerability": "answerable",
+    "required_patterns": ["hydraulic module"],
+    "expected_sources": ["reference/component_register.xlsx"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q12",
+    "question": "Does the training slide deck introduce any component or alarm not found in the manuals?",
+    "category": "multimodal_topology",
+    "expected_answerability": "answerable",
+    "required_patterns": ["auxiliary reservoir", "not.*new alarms|does not introduce any new alarms"],
+    "expected_sources": ["extra/training_slide_excerpt.pptx"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q13",
+    "question": "What sensor ID appears on the diagnostics screenshot, and does it match a known component",
+    "category": "entity_resolution",
+    "expected_answerability": "answerable",
+    "required_patterns": ["p\\.s\\.04-a", "ps-04a"],
+    "expected_sources": ["screenshots/screen_03_diagnostics.png"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q14",
+    "question": "Per the revision history, when did software revision 3.2 take effect, and what changed alongside it?",
+    "category": "version_scoped",
+    "expected_answerability": "answerable",
+    "required_patterns": ["2025-09-30", "ps-04a", "180 bar", "200 bar"],
+    "expected_sources": ["reference/revision_history.xlsx"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q15",
+    "question": "What does sensor_ps04a_threshold_bar in the configuration export correspond to in the operator manual's terminology?",
+    "category": "alarm",
+    "expected_answerability": "answerable",
+    "required_patterns": ["normal hpu discharge pressure|normal operating pressure", "200 bar"],
+    "expected_sources": ["configuration/configuration_export.json", "manuals/operator_manual.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q16",
+    "question": "Does the 200 bar threshold apply to all Aegis HCS units, or only some?",
+    "category": "version_scoped",
+    "expected_answerability": "version_conditional",
+    "required_patterns": ["only some", "3\\.2", "180 bar", "ps-04"],
+    "expected_sources": ["engineering_bulletins/ECN-1042.pdf", "manuals/operator_manual.pdf"],
+    "expects_conflict_or_version": true
+  },
+  {
+    "id": "Q17",
+    "question": "Is PS-04 the same as PS-40?",
+    "category": "entity_resolution",
+    "expected_answerability": "answerable",
+    "required_patterns": ["no", "not", "hpu discharge", "coolant loop"],
+    "expected_sources": ["reference/component_register.xlsx"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q18",
+    "question": "What was the pressure limit before revision 3.2?",
+    "category": "version_scoped",
+    "expected_answerability": "version_conditional",
+    "required_patterns": ["180 bar", "150 bar", "220 bar", "50 bar"],
+    "expected_sources": ["manuals/operator_manual.pdf", "reference/alarm_reference.pdf"],
+    "expects_conflict_or_version": true
+  },
+  {
+    "id": "Q19",
+    "question": "What is the maximum continuous operating temperature of PS-04A?",
+    "category": "unanswerable_gap",
+    "expected_answerability": "unanswerable",
+    "required_patterns": ["cannot be determined|not documented|not specified"],
+    "expected_sources": [],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q20",
+    "question": "What is the calibration interval for the electrical system diagram's voltage sensor?",
+    "category": "unanswerable_gap",
+    "expected_answerability": "unanswerable",
+    "required_patterns": ["cannot be determined", "does not contain a voltage sensor|no voltage sensor", "calibration interval"],
+    "expected_sources": ["diagrams/system_diagram_electrical.png", "scans/scanned_appendix_calibration.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q21",
+    "question": "Who approved engineering bulletin ECN-1058?",
+    "category": "unanswerable_gap",
+    "expected_answerability": "unanswerable",
+    "required_patterns": ["cannot be determined", "does not list an approver|omits"],
+    "expected_sources": ["engineering_bulletins/ECN-1058.pdf"],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q22",
+    "question": "What is the mean time between failures for the isolation valve IV-21?",
+    "category": "unanswerable_gap",
+    "expected_answerability": "unanswerable",
+    "required_patterns": ["cannot be determined", "mtbf|mean time between failures"],
+    "expected_sources": [],
+    "expects_conflict_or_version": false
+  },
+  {
+    "id": "Q23",
+    "question": "Is the Aegis Series-7 HCS compatible with a 3-phase 400V supply?",
+    "category": "unanswerable_gap",
+    "expected_answerability": "unanswerable",
+    "required_patterns": ["cannot be determined", "480v", "not specified|not documented"],
+    "expected_sources": ["diagrams/system_diagram_electrical.png", "reference/component_register.xlsx"],
+    "expects_conflict_or_version": false
+  }
+]

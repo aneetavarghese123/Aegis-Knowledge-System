@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aegis Series-7 HCS — Knowledge Explorer</title>
+<style>
+  :root {
+    --bg: #0b111a;
+    --panel: #131c2b;
+    --panel2: #182336;
+    --border: #25344d;
+    --text: #e6edf7;
+    --muted: #8fa3bf;
+    --accent: #4ea1ff;
+    --ok: #38c97a;
+    --warn: #f0ad4e;
+    --danger: #f06262;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: #0e1622;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+  .stats-bar { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .pill { background: var(--panel2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
+  .tabs { display: flex; gap: 6px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: #0e1622; flex-wrap: wrap; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .tab.active { background: var(--accent); color: #061224; border-color: var(--accent); font-weight: 600; }
+  main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+  .search-row { display: flex; gap: 10px; }
+  input[type="text"] {
+    flex: 1; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 14px;
+  }
+  button.primary {
+    background: var(--accent); color: #061224; border: none; padding: 10px 18px;
+    border-radius: 8px; font-weight: 600; cursor: pointer;
+  }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .sample-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  }
+  .sample-btn:hover { border-color: var(--accent); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .b-answered { background: rgba(56,201,122,0.16); color: var(--ok); }
+  .b-version_conditional, .b-answered_with_conflicts { background: rgba(240,173,78,0.18); color: var(--warn); }
+  .b-undetermined, .b-partially_determined { background: rgba(240,98,98,0.18); color: var(--danger); }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 10px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aegis Series-7 HCS — Provenance-Preserving Knowledge System</h1>
+  <div class="stats-bar" id="statsBar">Loading store metrics...</div>
+</header>
+<div class="tabs">
+  <button class="tab active" onclick="showTab('query', this)">Ask &amp; Verify</button>
+  <button class="tab" onclick="showTab('entities', this)">Entities &amp; Aliases</button>
+  <button class="tab" onclick="showTab('conflicts', this)">Conflicts &amp; Gaps</button>
+  <button class="tab" onclick="showTab('topology', this)">Topology Graph</button>
+  <button class="tab" onclick="showTab('documents', this)">Sources &amp; Trust Tiers</button>
+  <button class="tab" onclick="showTab('eval', this)">23-Question Evaluation</button>
+</div>
+<main>
+  <section id="tab-query">
+    <div class="panel">
+      <div class="search-row">
+        <input id="qInput" type="text" placeholder="Ask a question about Aegis Series-7 HCS (e.g., What is the current normal operating pressure for the HPU?)" onkeydown="if(event.key==='Enter') runQuery()" />
+        <button class="primary" onclick="runQuery()">Query</button>
+      </div>
+      <div class="samples">
+        <button class="sample-btn" onclick="askSample('What is the current normal operating pressure for the HPU, and under what conditions does that apply?')">HPU operating pressure (versioned + conflict)</button>
+        <button class="sample-btn" onclick="askSample('Is PS-04 the same component as PS-04A?')">PS-04 vs PS-04A</button>
+        <button class="sample-btn" onclick="askSample('Is PS-04 the same as PS-40?')">PS-04 vs PS-40</button>
+        <button class="sample-btn" onclick="askSample('Which components connect directly to the HCS controller, according to the hydraulic schematic?')">Hydraulic schematic connections</button>
+        <button class="sample-btn" onclick="askSample('What sensor ID appears on the diagnostics screenshot, and does it match a known component')">Diagnostics screenshot tag</button>
+        <button class="sample-btn" onclick="askSample('What is the calibration interval for the electrical system diagram\'s voltage sensor?')">Voltage sensor calibration (gap)</button>
+        <button class="sample-btn" onclick="askSample('Is the Aegis Series-7 HCS compatible with a 3-phase 400V supply?')">400V 3-phase compatibility (gap)</button>
+      </div>
+    </div>
+    <div id="qResult"></div>
+  </section>
+
+  <section id="tab-entities" class="hidden"><div class="panel" id="entitiesBody">Loading...</div></section>
+  <section id="tab-conflicts" class="hidden"><div class="panel" id="conflictsBody">Loading...</div></section>
+  <section id="tab-topology" class="hidden"><div class="panel" id="topologyBody">Loading...</div></section>
+  <section id="tab-documents" class="hidden"><div class="panel" id="documentsBody">Loading...</div></section>
+  <section id="tab-eval" class="hidden"><div class="panel" id="evalBody">Loading...</div></section>
+</main>
+
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function showTab(name, btn) {
+  document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name === 'entities') loadEntities();
+  if (name === 'conflicts') loadConflicts();
+  if (name === 'topology') loadTopology();
+  if (name === 'documents') loadDocuments();
+  if (name === 'eval') loadEval();
+}
+
+function askSample(q) {
+  document.getElementById('qInput').value = q;
+  runQuery();
+}
+
+async function runQuery() {
+  const q = document.getElementById('qInput').value.trim();
+  if (!q) return;
+  const out = document.getElementById('qResult');
+  out.innerHTML = '<div class="panel muted">Running provenance-backed retrieval...</div>';
+  const res = await fetch('/api/query', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: q})
+  });
+  const d = await res.json();
+  out.innerHTML = `
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="badge b-${esc(d.status)}">${esc(d.status)}</span>
+        <span class="muted mono">Confidence: ${esc(d.confidence_label)} (${d.confidence_score}) &middot; ${d.latency_ms} ms</span>
+      </div>
+      <p style="font-size:15px;margin-top:12px">${esc(d.answer)}</p>
+
+      ${d.undetermined_or_gaps.length ? `
+        <div class="card" style="border-color:var(--danger)">
+          <strong>Undetermined / Corpus Gaps</strong>
+          <ul>${d.undetermined_or_gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+        </div>` : ''}
+
+      ${d.conflicts_and_versions.length ? `
+        <div class="card" style="border-color:var(--warn)">
+          <strong>Conflicts &amp; Version Scopes</strong>
+          ${d.conflicts_and_versions.map(c => `<div style="margin-top:6px"><span class="mono">${esc(c.conflict_type || c.type)}</span>: ${esc(c.summary || c.note)}<div class="muted">${esc(c.resolution_note || '')}</div></div>`).join('')}
+        </div>` : ''}
+
+      ${d.claims_used.length ? `
+        <div class="card">
+          <strong>Extracted Claims Relied On (${d.claims_used.length})</strong>
+          <table>
+            <tr><th>ID</th><th>Subject</th><th>Predicate</th><th>Statement</th><th>Trust</th></tr>
+            ${d.claims_used.map(c => `<tr><td class="mono">${esc(c.claim_id)}</td><td class="mono">${esc(c.subject_id)}</td><td class="mono">${esc(c.predicate)}</td><td>${esc(c.statement)}</td><td class="mono">${esc(c.trust_tier)}</td></tr>`).join('')}
+          </table>
+        </div>` : ''}
+
+      ${d.evidence.length ? `
+        <div class="card">
+          <strong>Source Provenance (${d.evidence.length})</strong>
+          <table>
+            <tr><th>Document</th><th>Location</th><th>Method</th><th>Trust / Status</th><th>Excerpt</th></tr>
+            ${d.evidence.map(e => `<tr><td class="mono">${esc(e.rel_path)}</td><td>${esc(e.location)}</td><td class="mono">${esc(e.extraction_method)}</td><td class="mono">${esc(e.trust_tier)} (${esc(e.doc_status)})</td><td class="muted">${esc(e.excerpt)}</td></tr>`).join('')}
+          </table>
+        </div>` : ''}
+    </div>
+  `;
+}
+
+async function loadHealth() {
+  const r = await fetch('/api/health'); const d = await r.json(); const s = d.stats || {};
+  document.getElementById('statsBar').innerHTML = `
+    <span class="pill">${s.total_files_ingested || 0} Files</span>
+    <span class="pill">${s.total_chunks || 0} Chunks</span>
+    <span class="pill">${s.total_entities || 0} Entities</span>
+    <span class="pill">${s.total_claims || 0} Claims</span>
+    <span class="pill">${s.total_topology_edges || 0} Topology Edges</span>
+    <span class="pill">Mean OCR: ${s.mean_ocr_confidence ?? 'N/A'}</span>
+  `;
+}
+
+async function loadEntities() {
+  const ents = await (await fetch('/api/entities')).json();
+  document.getElementById('entitiesBody').innerHTML = `<h3>Canonical Entities (${ents.length})</h3>
+    <table><tr><th>Entity ID</th><th>Name</th><th>Type</th><th>Status / FW Scope</th><th>Aliases</th><th>Non-Equivalence Guards</th></tr>
+    ${ents.map(e => `<tr>
+      <td class="mono">${esc(e.entity_id)}</td>
+      <td>${esc(e.canonical_name)}</td>
+      <td class="mono">${esc(e.entity_type)}</td>
+      <td class="mono">${esc(e.status)} (${esc(e.firmware_scope)})</td>
+      <td>${e.aliases.map(a => `<span class="pill mono">${esc(a.surface_form)}</span>`).join(' ')}</td>
+      <td class="muted">${e.non_equivalences.map(n => `${esc(n.relationship)} ${esc(n.other_entity_id)}`).join('; ')}</td>
+    </tr>`).join('')}</table>`;
+}
+
+async function loadConflicts() {
+  const d = await (await fetch('/api/conflicts')).json();
+  document.getElementById('conflictsBody').innerHTML = `
+    <h3>Detected Conflicts &amp; Version Evolutions (${d.conflicts.length})</h3>
+    ${d.conflicts.map(c => `<div class="card"><strong>${esc(c.conflict_id)} &mdash; ${esc(c.topic)}</strong> <span class="badge b-version_conditional">${esc(c.conflict_type)}</span><p>${esc(c.summary)}</p><p class="muted">${esc(c.resolution_note)}</p></div>`).join('')}
+    <h3 style="margin-top:20px">Explicit Corpus Gaps (${d.explicit_gaps.length})</h3>
+    ${d.explicit_gaps.map(g => `<div class="card"><strong>${esc(g.gap_id)} &mdash; ${esc(g.topic)}</strong><p>${esc(g.description)}</p><div class="mono muted">${esc(g.provenance.rel_path)} &middot; ${esc(g.provenance.location)}</div></div>`).join('')}
+  `;
+}
+
+async function loadTopology() {
+  const d = await (await fetch('/api/graph')).json();
+  document.getElementById('topologyBody').innerHTML = `<h3>Extracted Schematic &amp; Wiring Edges (${d.edges.length})</h3>
+    <table><tr><th>Source</th><th>Target</th><th>Edge Semantics</th><th>Color</th><th>Source Drawing</th></tr>
+    ${d.edges.map(e => `<tr><td class="mono">${esc(e.source_node_id)}</td><td class="mono">${esc(e.target_node_id)}</td><td>${esc(e.edge_type)}</td><td class="mono">${esc(e.line_color_name || '-')}</td><td class="mono">${esc(e.provenance.rel_path)}</td></tr>`).join('')}</table>`;
+}
+
+async function loadDocuments() {
+  const docs = await (await fetch('/api/documents')).json();
+  document.getElementById('documentsBody').innerHTML = `<h3>Ingested Source Documents (${docs.length})</h3>
+    <table><tr><th>Path</th><th>Format</th><th>Code / Rev</th><th>Trust Tier</th><th>Status</th><th>SW Scope</th></tr>
+    ${docs.map(d => `<tr><td class="mono">${esc(d.rel_path)}</td><td class="mono">${esc(d.file_format)}</td><td class="mono">${esc(d.doc_code || '-')} ${esc(d.doc_revision || '')}</td><td class="mono">${esc(d.trust_tier)}</td><td class="mono">${esc(d.status)}</td><td class="mono">${esc(d.applies_to_revisions)}</td></tr>`).join('')}</table>`;
+}
+
+async function loadEval() {
+  document.getElementById('evalBody').innerHTML = '<div class="muted">Running 23-question evaluation suite...</div>';
+  const r = await (await fetch('/api/eval')).json();
+  const s = r.summary;
+  document.getElementById('evalBody').innerHTML = `
+    <h3>Quantitative Evaluation (${s.questions_passed}/${s.total_questions} Passed &mdash; ${(s.overall_accuracy*100).toFixed(1)}%)</h3>
+    <div class="stats-bar" style="margin-bottom:14px">
+      <span class="pill">Fact Recall: ${(s.answerable_mean_fact_recall*100).toFixed(1)}%</span>
+      <span class="pill">Citation Hit Rate: ${(s.provenance_citation_hit_rate*100).toFixed(1)}%</span>
+      <span class="pill">Conflict Surface: ${(s.conflict_and_version_surface_rate*100).toFixed(1)}%</span>
+      <span class="pill">Entity Resolution: ${(s.entity_resolution_accuracy*100).toFixed(1)}%</span>
+      <span class="pill">Abstention F1: ${(s.abstention_f1*100).toFixed(1)}%</span>
+      <span class="pill">Mean Latency: ${s.mean_latency_ms} ms</span>
+    </div>
+    <table><tr><th>ID</th><th>Category</th><th>Question</th><th>Status</th><th>Fact Recall</th><th>Passed</th></tr>
+    ${r.results.map(q => `<tr><td class="mono">${esc(q.id)}</td><td class="mono">${esc(q.category)}</td><td>${esc(q.question)}</td><td class="mono">${esc(q.status)}</td><td class="mono">${(q.fact_recall*100).toFixed(0)}%</td><td><span class="badge ${q.passed ? 'b-answered' : 'b-undetermined'}">${q.passed ? 'PASS' : 'FAIL'}</span></td></tr>`).join('')}</table>`;
+}
+
+loadHealth();
+</script>
+</body>
+</html>

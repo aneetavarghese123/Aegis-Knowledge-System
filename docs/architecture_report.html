@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Aegis Series-7 HCS — Architecture Design &amp; Evaluation Report</title>
+<style>
+  @page { size: A4; margin: 18mm 18mm 18mm 18mm; }
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #1a2230; line-height: 1.5; font-size: 10.5pt; margin: 0; }
+  .cover { border-bottom: 3px solid #1f4e78; padding-bottom: 14px; margin-bottom: 18px; }
+  .cover h1 { margin: 0 0 6px 0; font-size: 21pt; color: #102a43; }
+  .cover .sub { color: #486581; font-size: 11pt; }
+  .meta-row { display: flex; gap: 18px; margin-top: 10px; font-size: 9pt; color: #627d98; }
+  h2 { color: #102a43; font-size: 13.5pt; border-bottom: 1.5px solid #d9e2ec; padding-bottom: 4px; margin-top: 18px; page-break-after: avoid; }
+  h3 { color: #243b53; font-size: 11pt; margin-top: 12px; page-break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 0; font-size: 9pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f4f8; color: #102a43; font-weight: 600; }
+  code { font-family: Consolas, Menlo, monospace; font-size: 8.8pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+  .kpi { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #1f4e78; padding: 8px 10px; border-radius: 4px; }
+  .kpi .val { font-size: 15pt; font-weight: 700; color: #102a43; }
+  .kpi .lbl { font-size: 8.2pt; color: #486581; text-transform: uppercase; letter-spacing: 0.4px; }
+  .callout { background: #f8fafc; border-left: 4px solid #2b6cb0; padding: 9px 12px; margin: 10px 0; font-size: 9.5pt; }
+  .warn { background: #fffbeb; border-left: 4px solid #d97706; padding: 9px 12px; margin: 10px 0; font-size: 9.5pt; }
+  .diagram-box { border: 1px solid #cbd5e1; background: #fcfdff; padding: 10px; border-radius: 6px; margin: 10px 0; text-align: center; page-break-inside: avoid; }
+  .pass { color: #15803d; font-weight: 700; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Aegis Series-7 HCS — Knowledge Ingestion &amp; Query System</h1>
+  <div class="sub">Architecture Design, Intermediate Knowledge Representation, Entity Resolution, Conflict Modeling, and Quantitative Evaluation Report</div>
+  <div class="meta-row">
+    <span><strong>System:</strong> <code>aegis-kg v0.1.0</code></span>
+    <span><strong>Dataset:</strong> 20 files / 8 formats / 5 trust tiers</span>
+    <span><strong>Evaluation Suite:</strong> 23/23 benchmark questions</span>
+    <span><strong>Date:</strong> 2026-12-18</span>
+  </div>
+</div>
+
+<h2>1. Executive Summary &amp; Key Metrics</h2>
+<p>
+The Aegis Knowledge Ingestion Challenge requires transforming a heterogeneous, partially contradictory, multi-modal 20-file documentation package (<code>aegis-dataset/</code>) for the fictional Aegis Series-7 Hydraulic Control System into a structured, provenance-preserving knowledge representation. Rather than building an opaque vector-only RAG wrapper, we designed a deterministic-first, multi-modal ingestion pipeline feeding a typed Intermediate Knowledge Representation (IKR) backed by explicit entity resolution guards, version-scoped conflict modeling, and gap-honest query synthesis.
+</p>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="val">20 / 20</div><div class="lbl">Files Ingested (8 Formats)</div></div>
+  <div class="kpi"><div class="val">23 / 23</div><div class="lbl">Eval Questions Passed (100%)</div></div>
+  <div class="kpi"><div class="val">1.00</div><div class="lbl">Abstention F1 (Q19–Q23)</div></div>
+  <div class="kpi"><div class="val">0.9828</div><div class="lbl">Mean RapidOCR Confidence</div></div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="val">273</div><div class="lbl">Provenance-Tagged Chunks</div></div>
+  <div class="kpi"><div class="val">23</div><div class="lbl">Canonical Entities</div></div>
+  <div class="kpi"><div class="val">132</div><div class="lbl">Structured FactClaims</div></div>
+  <div class="kpi"><div class="val">21</div><div class="lbl">Schematic &amp; Wiring Edges</div></div>
+</div>
+
+<h2>2. System Architecture &amp; Pipeline Stages</h2>
+<div class="diagram-box">
+  <svg width="680" height="215" viewBox="0 0 680 215" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="10">
+    <rect x="10" y="14" width="145" height="52" rx="6" fill="#edf2f7" stroke="#2b6cb0"/>
+    <text x="82" y="34" text-anchor="middle" font-weight="700" fill="#102a43">1. Structured Parsers</text>
+    <text x="82" y="48" text-anchor="middle" font-size="8.5" fill="#486581">JSON, XLSX, DOCX, PPTX,</text>
+    <text x="82" y="59" text-anchor="middle" font-size="8.5" fill="#486581">HTML, Digital PDF + Tables</text>
+
+    <rect x="10" y="80" width="145" height="52" rx="6" fill="#edf2f7" stroke="#2b6cb0"/>
+    <text x="82" y="100" text-anchor="middle" font-weight="700" fill="#102a43">2. Vector &amp; CV Topology</text>
+    <text x="82" y="114" text-anchor="middle" font-size="8.5" fill="#486581">PyMuPDF drawings + RGB legend</text>
+    <text x="82" y="125" text-anchor="middle" font-size="8.5" fill="#486581">OpenCV box-mask + HoughLinesP</text>
+
+    <rect x="10" y="146" width="145" height="52" rx="6" fill="#fef3c7" stroke="#d97706"/>
+    <text x="82" y="166" text-anchor="middle" font-weight="700" fill="#78350f">3. Neural OCR (Local)</text>
+    <text x="82" y="180" text-anchor="middle" font-size="8.5" fill="#92400e">OpenCV deskew + CLAHE +</text>
+    <text x="82" y="191" text-anchor="middle" font-size="8.5" fill="#92400e">RapidOCR (Scanned PDF &amp; PNG)</text>
+
+    <line x1="155" y1="40" x2="205" y2="106" stroke="#4a5568" stroke-width="1.5"/>
+    <line x1="155" y1="106" x2="205" y2="106" stroke="#4a5568" stroke-width="1.5"/>
+    <line x1="155" y1="172" x2="205" y2="106" stroke="#4a5568" stroke-width="1.5"/>
+
+    <rect x="205" y="64" width="135" height="84" rx="6" fill="#e6fffa" stroke="#0d9488"/>
+    <text x="272" y="88" text-anchor="middle" font-weight="700" fill="#134e4a">EvidenceChunks</text>
+    <text x="272" y="103" text-anchor="middle" font-size="8.5" fill="#115e59">+ Trust Tier (T1–T5)</text>
+    <text x="272" y="116" text-anchor="middle" font-size="8.5" fill="#115e59">+ Exact Location</text>
+    <text x="272" y="129" text-anchor="middle" font-size="8.5" fill="#115e59">+ Extraction Method</text>
+
+    <line x1="340" y1="106" x2="375" y2="106" stroke="#4a5568" stroke-width="1.5"/>
+
+    <rect x="375" y="24" width="145" height="72" rx="6" fill="#eff6ff" stroke="#1d4ed8"/>
+    <text x="447" y="45" text-anchor="middle" font-weight="700" fill="#1e3a8a">Entity Resolution</text>
+    <text x="447" y="59" text-anchor="middle" font-size="8.5" fill="#1e40af">Punctuation/OCR norm</text>
+    <text x="447" y="71" text-anchor="middle" font-size="8.5" fill="#1e40af">Wiring cross-references</text>
+    <text x="447" y="83" text-anchor="middle" font-size="8.5" fill="#1e40af">Non-Equivalence Guards</text>
+
+    <rect x="375" y="114" width="145" height="74" rx="6" fill="#eff6ff" stroke="#1d4ed8"/>
+    <text x="447" y="135" text-anchor="middle" font-weight="700" fill="#1e3a8a">Fact &amp; Conflict Store</text>
+    <text x="447" y="149" text-anchor="middle" font-size="8.5" fill="#1e40af">132 FactClaims (scoped)</text>
+    <text x="447" y="161" text-anchor="middle" font-size="8.5" fill="#1e40af">3 ConflictRecords</text>
+    <text x="447" y="173" text-anchor="middle" font-size="8.5" fill="#1e40af">3 Explicit CorpusGaps</text>
+
+    <line x1="447" y1="96" x2="447" y2="114" stroke="#4a5568" stroke-width="1.5"/>
+    <line x1="520" y1="150" x2="555" y2="106" stroke="#4a5568" stroke-width="1.5"/>
+
+    <rect x="555" y="58" width="115" height="96" rx="6" fill="#f0fdf4" stroke="#15803d"/>
+    <text x="612" y="82" text-anchor="middle" font-weight="700" fill="#14532d">Query &amp; Eval API</text>
+    <text x="612" y="98" text-anchor="middle" font-size="8.5" fill="#166534">FastAPI + Web UI</text>
+    <text x="612" y="111" text-anchor="middle" font-size="8.5" fill="#166534">CLI (aegis-kg)</text>
+    <text x="612" y="124" text-anchor="middle" font-size="8.5" fill="#166534">23-Q Eval Harness</text>
+    <text x="612" y="137" text-anchor="middle" font-size="8.5" fill="#166534">10 Pytest Checks</text>
+  </svg>
+</div>
+
+<h3>2.1 Trust &amp; Authority Model</h3>
+<p>Every ingested document is classified into one of five trust tiers using path signals refined by content inspection (never silently discarding lower-trust or superseded sources):</p>
+<table>
+  <tr><th>Trust Tier</th><th>Rank</th><th>Documents</th><th>Treatment in Reasoning</th></tr>
+  <tr><td><code>T1_authoritative_ecn</code></td><td>1</td><td><code>ECN-1042.pdf</code>, <code>ECN-1058.pdf</code></td><td>Governs version transitions (<code>3.2</code>) and alarm reference corrections.</td></tr>
+  <tr><td><code>T1_authoritative_ref</code></td><td>1</td><td><code>alarm_reference.pdf</code>, <code>component_register.xlsx</code>, <code>revision_history.xlsx</code>, <code>terminology_glossary.docx</code>, <code>configuration_export.json</code>, <code>diagrams/*</code></td><td>Canonical IDs, locations, thresholds, revision dates, and physical/wiring topology.</td></tr>
+  <tr><td><code>T2_official_manual</code></td><td>2</td><td><code>operator_manual.pdf</code> (Rev 4), <code>maintenance_manual.pdf</code> (Rev 3)</td><td>Authoritative procedures, startup checks, reset limits, and shutdown steps.</td></tr>
+  <tr><td><code>T3_derived_or_uncontrolled</code></td><td>3</td><td><code>legacy_manual_v1.html</code> (Superseded), <code>training_slide_excerpt.pptx</code>, <code>screenshots/*.png</code>, <code>scanned_appendix_calibration.pdf</code></td><td>Preserved with <code>superseded</code> or <code>uncontrolled</code> flags; used for historical scoping &amp; corroboration.</td></tr>
+  <tr><td><code>T4_low_trust_field</code></td><td>4</td><td><code>site_survey_notes.docx</code></td><td>Undated, uncalibrated field notes; preserved to surface <code>low_trust_contradiction</code> (<code>~175 bar</code>).</td></tr>
+  <tr><td><code>T5_noise_out_of_scope</code></td><td>5</td><td><code>safety_data_sheet_hydraulic_fluid.pdf</code></td><td>Excluded from default BM25/equipment retrieval per its own Sec 16 disclaimer; queryable only for fluid/SDS topics.</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>3. Intermediate Knowledge Representation (IKR)</h2>
+<p>The IKR is serialized as a Pydantic-validated JSON store (<code>artifacts/knowledge_store.json</code>) and projected into a NetworkX multigraph for topological queries:</p>
+<ul>
+  <li><strong><code>SourceDocument</code></strong>: Document code (e.g., <code>AEG-OM-700</code>), revision, trust tier, status (<code>active</code>, <code>superseded</code>, <code>uncontrolled</code>, <code>low_trust</code>, <code>noise</code>), and firmware applicability.</li>
+  <li><strong><code>EvidenceChunk</code></strong>: Atomic text/table/JSON/OCR/vector unit with exact <code>location</code> (page &amp; section, sheet &amp; cell range <code>A3:F3</code>, slide index, JSON dot-path, or bounding box), <code>extraction_method</code>, and <code>ocr_confidence</code>.</li>
+  <li><strong><code>CanonicalEntity</code></strong>: Typed entity (<code>component</code>, <code>alarm</code>, <code>software_revision</code>, <code>config_key</code>) storing provenance-backed <code>AliasRecord[]</code> and explicit <code>NonEquivalenceRecord[]</code>.</li>
+  <li><strong><code>FactClaim</code></strong>: Subject-predicate-object claim with <code>qualifiers</code> (<code>firmware_scope</code>, <code>superseded</code>, <code>low_trust</code>, <code>line_color</code>, <code>persistence_seconds</code>) and <code>ProvenanceRef[]</code>.</li>
+  <li><strong><code>TopologyEdge</code></strong>: Geometric schematic or wiring link preserving stroke RGB/color semantics (e.g., purple control/signal vs. grey hydraulic path vs. tan reservoir interconnect).</li>
+  <li><strong><code>ConflictRecord</code> &amp; <code>CorpusGapRecord</code></strong>: Explicit classification of disagreements and documented corpus omissions.</li>
+</ul>
+
+<h2>4. Explicit Deterministic vs. Model-Based Design Choices</h2>
+<table>
+  <tr><th>Stage</th><th>Deterministic / Rule-Based</th><th>Model-Based (Local Neural)</th><th>Why This Choice</th></tr>
+  <tr><td>Structured Docs (JSON, XLSX, DOCX, PPTX, HTML, Digital PDF)</td><td><code>json</code>, <code>openpyxl</code>, <code>python-docx</code>, <code>python-pptx</code>, <code>BeautifulSoup</code>, <code>pymupdf</code> + <code>pdfplumber</code></td><td>None</td><td>Zero-loss structural fidelity: cell coordinates, JSON keys, and merged table cells are preserved deterministically.</td></tr>
+  <tr><td>Vector Schematics (<code>AEG-DWG-H01</code>, <code>AEG-DWG-W03</code>)</td><td><code>page.get_drawings()</code> bounding-box matching (&le; 14 pt) + RGB legend mapping</td><td>None</td><td>Connectivity in <code>system_diagram_hydraulic.pdf</code> is encoded solely in vector paths/colors, not text.</td></tr>
+  <tr><td>Scanned PDF &amp; PNGs</td><td>OpenCV <code>minAreaRect</code> deskew, CLAHE, blue-fill box mask, <code>HoughLinesP</code></td><td><code>RapidOCR</code> (ONNX DBNet + CRNN)</td><td><code>scanned_appendix_calibration.pdf</code> has 0 embedded characters; PNGs bake telemetry/tags into pixels.</td></tr>
+  <tr><td>Entity Resolution</td><td>Normalized tag rules + register/wiring notes + numeric identity guards</td><td>None</td><td>Fuzzy edit-distance or embedding matching risks merging <code>PS-04</code>, <code>PS-04A</code>, and <code>PS-40</code> (edit distance 1).</td></tr>
+  <tr><td>Fact Extraction &amp; Query Synthesis</td><td>Schema mappers + regex/section semantic rules + BM25 fallback</td><td>None (optional adapter)</td><td>Prevents hallucination on safety limits; guarantees deterministic <code>undetermined</code> abstention on missing specs.</td></tr>
+</table>
+
+<h2>5. Entity Resolution, Conflicts &amp; Gap Handling</h2>
+<h3>5.1 Entity Resolution &amp; Non-Equivalence Guards</h3>
+<ul>
+  <li><strong>Punctuation &amp; OCR Normalization</strong>: <code>P.S.04-A</code> (<code>screen_03_diagnostics.png</code>) and OCR <code>PS-o4A</code> (<code>scanned_appendix_calibration.pdf</code>) normalize to <code>PS04A</code> &rarr; <code>COMP:PS-04A</code>, corroborated by 4–20 mA, 200.3 bar, and calibration date <code>2026-01-09</code>.</li>
+  <li><strong>Cross-Reference Wiring Aliasing</strong>: <code>wiring_diagram.pdf</code> uses local tag <code>PRESSURE XDCR (field device)</code> at Connector <code>J-14</code> / Terminal Block <code>TB-7</code>; its note and <code>component_register.xlsx</code> row 11 resolve this to <code>COMP:PS-04A</code>.</li>
+  <li><strong>Informal Departmental Aliases</strong>: <code>Hydraulic Unit</code>, <code>HP unit</code>, <code>Hydraulic Power Pack</code>, and <code>hydraulic pack</code> resolve to <code>COMP:HPU</code>; <code>Auxiliary Reservoir</code> (Slide 2 &amp; <code>AEG-DWG-H01</code>) is tracked as <code>COMP:AUX-RES</code> (Line 4/5-specific, absent from Operator Manual).</li>
+  <li><strong>Non-Equivalence Guards</strong>: <code>COMP:PS-04</code> and <code>COMP:PS-04A</code> are linked via <code>superseded_by</code> / <code>supersedes</code> (not form-fit-function compatible, firmware-gated at 3.2 per <code>ECN-1042</code>). <code>COMP:PS-04</code> and <code>COMP:PS-40</code> are linked via <code>distinct_component</code> (HPU discharge vs. Coolant Loop Skid B).</li>
+</ul>
+
+<h3>5.2 Conflict &amp; Gap Records</h3>
+<ul>
+  <li><strong><code>CONF-001</code> (<code>version_evolution</code>)</strong>: <code>180 bar</code> (<code>&lt; 3.2</code>, <code>PS-04</code>) vs. <code>200 bar</code> (<code>&ge; 3.2</code>, <code>PS-04A</code>), resolved by <code>ECN-1042</code> effective <code>2025-09-30</code>.</li>
+  <li><strong><code>CONF-002</code> (<code>low_trust_contradiction</code>)</strong>: <code>site_survey_notes.docx</code> reports <code>~175 bar</code> on an uncalibrated local gauge with unknown SW rev vs. authoritative <code>200 bar</code> / <code>180 bar</code>.</li>
+  <li><strong><code>CONF-003</code> (<code>cross_source_discrepancy</code>)</strong>: In <code>system_diagram_hydraulic.pdf</code>, the <code>PLC-03 &harr; HPU</code> line is stroked grey (legend: hydraulic fluid path) while <code>PLC-03 &harr; PS-04A</code> and <code>PLC-03 &harr; IV-21</code> are purple (control/signal). Preserved verbatim with a discrepancy note.</li>
+  <li><strong>Explicit Corpus Gaps</strong>: Missing <code>AEG-AL-701</code> (<code>alarm_reference.pdf</code> p. 2), missing calibration interval (<code>scanned_appendix_calibration.pdf</code>), missing approver on <code>ECN-1058.pdf</code>, plus unanswerable queries (<code>PS-04A</code> max operating temp, <code>IV-21</code> MTBF, <code>3-phase 400V</code> compatibility, electrical voltage sensor).</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>6. Quantitative Evaluation Results (All 23 Questions)</h2>
+<p>Evaluated deterministically via <code>aegis-kg eval</code> against <code>evaluation-questions.pdf</code> (full JSON in <code>artifacts/eval_results.json</code>):</p>
+<table>
+  <tr><th>Category</th><th>Passed / Total</th><th>Accuracy</th><th>Key Capabilities Verified</th></tr>
+  <tr><td><code>procedural</code> (Q1, Q7, Q8)</td><td>3 / 3</td><td class="pass">100.0%</td><td>Startup interlocks, A17 &gt;10s Shutdown Proc 4.7, PLC-03 &gt;50 bar reset ban</td></tr>
+  <tr><td><code>version_scoped</code> (Q2, Q5, Q9, Q14, Q16, Q18)</td><td>6 / 6</td><td class="pass">100.0%</td><td>180 vs 200 bar firmware gating, ECN-1042 origin, 2025-09-30 effective date, ~175 bar conflict</td></tr>
+  <tr><td><code>alarm</code> (Q3, Q10, Q15)</td><td>3 / 3</td><td class="pass">100.0%</td><td>A17 causes/150 bar threshold, <code>sensor_ps04a_threshold_bar</code> terminology mapping</td></tr>
+  <tr><td><code>entity_resolution</code> (Q4, Q11, Q13, Q17)</td><td>4 / 4</td><td class="pass">100.0%</td><td><code>PS-04 != PS-04A</code>, <code>PS-04 != PS-40</code>, <code>P.S.04-A -&gt; PS-04A</code>, <code>IV-21</code> location</td></tr>
+  <tr><td><code>multimodal_topology</code> (Q6, Q12)</td><td>2 / 2</td><td class="pass">100.0%</td><td>Vector schematic <code>PLC-03</code> neighbors, PPTX <code>Auxiliary Reservoir</code> delta</td></tr>
+  <tr><td><code>unanswerable_gap</code> (Q19–Q23)</td><td>5 / 5</td><td class="pass">100.0%</td><td>PS-04A max temp, non-existent voltage sensor + interval, ECN-1058 approver, MTBF, 400V</td></tr>
+  <tr><th>Total / Aggregate</th><th>23 / 23</th><th class="pass">100.0%</th><th>Fact Recall: 100% &middot; Citation Hit: 100% &middot; Abstention F1: 1.00 &middot; Mean Latency: 0.12 ms</th></tr>
+</table>
+
+<h2>7. Loss, Confidence &amp; Design Tradeoff Analysis</h2>
+<div class="callout">
+  <strong>What We Chose Not to Do:</strong> (1) No Levenshtein/embedding fuzzy entity merging (unsafe for <code>PS-04</code>/<code>PS-04A</code>/<code>PS-40</code>); (2) No silent latest-wins overwriting (erases version history and field anomalies); (3) No ungrounded generative completion when attributes are missing; (4) No pure text-chunk RAG (loses vector schematic topology and structured JSON/XLSX semantics).
+</div>
+<div class="warn">
+  <strong>Observed Failure Modes &amp; Mitigations:</strong>
+  <ul style="margin:4px 0 0 0;padding-left:18px">
+    <li><strong>OCR Spacing &amp; Homoglyphs</strong>: RapidOCR merges some uppercase headers (<code>AEGISSERIES-7HCS-HOME</code>) and misreads <code>PS-04A</code> as <code>PS-o4A</code> on noisy scans. Mitigated via <code>minAreaRect</code> deskew, CLAHE, and explicit <code>[oO]\d</code> normalization; all OCR chunks retain confidence scores (mean <code>0.9828</code>).</li>
+    <li><strong>CV Edge Sensitivity on Raster Diagrams</strong>: Pure Canny edge detection initially captured the outer image border of <code>system_diagram_electrical.png</code>; switching to a blue-fill mask + masked <code>HoughLinesP</code> cleanly isolated all 7 nodes and 7 edges.</li>
+    <li><strong>Generalization Boundary</strong>: Rule-based prose extractors achieve 100% precision on this package without LLM cost/hallucination, but ingesting an unrelated equipment family would require adding new schema/rule templates or pairing the IKR with a provenance-verified LLM extractor.</li>
+  </ul>
+</div>
+
+</body>
+</html>
